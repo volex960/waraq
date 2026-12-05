@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ورقك — كل ورقة حكومية ومصاريفها</title>
+<meta name="description" content="مصاريف ومستندات الأوراق الحكومية المصرية، من الصفحة الرسمية لكل جهة، بتاريخ التحقق.">
+<meta name="theme-color" content="#0B1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0B1220;--card:#131C2E;--card2:#1A2438;--text:#EEF2F8;--muted:#8A96AB;--accent:#F2B544;--ok:#2AD9A6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;padding-bottom:32px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding:calc(20px + env(safe-area-inset-top)) 0 8px}
+h1{font-size:26px;margin:0}
+.tag{color:var(--muted);font-size:12px;margin-top:6px}
+.search{width:100%;background:var(--card);border:0;border-radius:26px;color:var(--text);padding:16px 22px;font-size:15px;margin:14px 0 10px;outline:none;font-family:inherit}
+.search::placeholder{color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;background:var(--card2);color:var(--text);border-radius:20px;padding:9px 16px;font-size:13px;font-weight:600;border:0;font-family:inherit}
+.chip.on{background:var(--accent);color:#0B1220}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;cursor:pointer;transition:transform .12s}
+.row:active{transform:scale(.985)}
+.row .t{flex:1;min-width:0}
+.row .n{font-size:16px;font-weight:600;line-height:1.35}
+.row .s{font-size:12px;color:var(--muted);margin-top:5px}
+.fee{border-radius:14px;padding:9px 14px;font-size:15px;font-weight:700;white-space:nowrap}
+.fee.ok{background:#12352C;color:var(--ok)}
+.fee.no{background:var(--card2);color:var(--muted)}
+.detail{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.back{color:var(--accent);font-weight:700;font-size:15px;background:0;border:0;padding:16px 0 12px;font-family:inherit;cursor:pointer}
+h2{font-size:23px;margin:0 0 6px}
+.cat{color:var(--muted);font-size:12px;margin-bottom:18px}
+.card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:14px}
+.big{font-size:32px;font-weight:700;color:var(--ok)}
+.big.no{color:var(--text);font-size:23px}
+.lbl{font-size:12px;color:var(--muted);margin-top:6px}
+.note{font-size:13px;margin-top:14px;line-height:1.7}
+h3{font-size:13px;color:var(--accent);margin:22px 0 8px}
+ul{margin:0;padding-inline-start:20px}
+li{font-size:13.5px;line-height:1.75;margin-bottom:4px}
+p.body{font-size:14px;line-height:1.8;margin:0}
+a.src{color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;display:inline-block;margin-top:10px}
+.checked{color:var(--muted);font-size:12px;margin-top:18px}
+.empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px}
+.foot{color:var(--muted);font-size:11.5px;line-height:1.7;margin-top:22px;border-top:1px solid #1c2740;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ورقك</h1>
+    <div class="tag" id="tagline">كل ورقة حكومية ومصاريفها</div>
+  </header>
+  <div id="app"></div>
+  <div class="foot">
+    الأسعار والمستندات من الصفحة الرسمية للجهة المصدرة، وتاريخ التحقق مكتوب مع كل ورقة.
+    اللي مكتوب عليه «السعر غير معلن» يعني الجهة ما نشرتش السعر على صفحتها، واللينك الرسمي موجود.
+  </div>
+</div>
+<script>
+var DATA = null, cat = "الكل", q = "";
+function el(tag, cls, text){var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
+function fmtDate(iso){
+  if(!iso||iso.length<10) return "غير معروف";
+  var m=["","يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  var p=iso.split("-");
+  return (+p[2])+" "+m[+p[1]]+" "+p[0];
+}
+function render(){
+  var app=document.getElementById("app");
+  app.innerHTML="";
+  var head=el("div");
+  head.appendChild(el("div","tag",DATA.services.length+" خدمة · آخر تحديث "+fmtDate(DATA.generated)));
+  var s=el("input","search"); s.placeholder="دوّر على ورقة…"; s.value=q;
+  s.oninput=function(){q=s.value.trim(); list();};
+  head.appendChild(s);
+  var chips=el("div","chips");
+  var cats=["الكل"];
+  DATA.services.forEach(function(x){ if(cats.indexOf(x.cat)<0) cats.push(x.cat); });
+  cats.forEach(function(c){
+    var b=el("button","chip"+(c===cat?" on":""),c);
+    b.onclick=function(){cat=c; render();};
+    chips.appendChild(b);
+  });
+  head.appendChild(chips);
+  var box=el("div"); box.id="listbox";
+  app.appendChild(head); app.appendChild(box);
+  list();
+}
+function matches(x){
+  if(cat!=="الكل" && x.cat!==cat) return false;
+  if(!q) return true;
+  return x.name.indexOf(q)>=0 || (x.feeNote||"").indexOf(q)>=0;
+}
+function list(){
+  var box=document.getElementById("listbox");
+  if(!box) return;
+  box.innerHTML="";
+  var items=DATA.services.filter(matches);
+  if(!items.length){ box.appendChild(el("div","empty","مفيش نتيجة للبحث دا")); return; }
+  items.forEach(function(x){
+    var row=el("div","row");
+    var t=el("div","t");
+    t.appendChild(el("div","n",x.name));
+    t.appendChild(el("div","s",x.cat+" · "+(x.fee!=null?"سعر مؤكد":"السعر غير معلن")));
+    row.appendChild(t);
+    row.appendChild(el("div","fee "+(x.fee!=null?"ok":"no"), x.fee!=null? x.fee+" ج" : "—"));
+    row.onclick=function(){ detail(x); };
+    box.appendChild(row);
+  });
+}
+function detail(x){
+  var app=document.getElementById("app");
+  app.innerHTML="";
+  var d=el("div","detail");
+  var b=el("button","back","‹ رجوع"); b.onclick=render; d.appendChild(b);
+  d.appendChild(el("h2",null,x.name));
+  d.appendChild(el("div","cat",x.cat));
+  var card=el("div","card");
+  if(x.fee!=null){
+    card.appendChild(el("div","big",x.fee+" جنيه"));
+    card.appendChild(el("div","lbl",DATA.labels.confirmed));
+  } else {
+    card.appendChild(el("div","big no","السعر غير معلن"));
+    card.appendChild(el("div","lbl","الجهة لم تنشر السعر على صفحتها الرسمية"));
+  }
+  if(x.feeNote) card.appendChild(el("div","note",x.feeNote));
+  d.appendChild(card);
+  if(x.docs && x.docs.length){
+    d.appendChild(el("h3",null,"المستندات المطلوبة"));
+    var ul=el("ul");
+    x.docs.forEach(function(t){ ul.appendChild(el("li",null,t)); });
+    d.appendChild(ul);
+  }
+  if(x.where){ d.appendChild(el("h3",null,"المكان")); d.appendChild(el("p","body",x.where)); }
+  if(x.duration){ d.appendChild(el("h3",null,"المدة")); d.appendChild(el("p","body",x.duration)); }
+  d.appendChild(el("h3",null,"المصدر"));
+  d.appendChild(el("p","body",x.sourceName));
+  var a=el("a","src","افتح الصفحة الرسمية"); a.href=x.source; a.target="_blank"; a.rel="noopener";
+  d.appendChild(a);
+  d.appendChild(el("div","checked","تاريخ التحقق: "+fmtDate(x.checked)));
+  app.appendChild(d);
+  window.scrollTo(0,0);
+}
+fetch("data.json").then(function(r){return r.json();}).then(function(d){
+  DATA=d;
+  if(d.tagline) document.getElementById("tagline").textContent=d.tagline;
+  render();
+}).catch(function(){
+  document.getElementById("app").innerHTML='<div class="empty">تعذر تحميل البيانات. افتح الصفحة تاني.</div>';
+});
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
